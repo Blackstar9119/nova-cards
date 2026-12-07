@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an Nova Cards. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.1.0] – 2026-12-07
+
+### Geändert
+- Erste stabile Version: Nova Homeverse und die Nova Cards verlassen die Beta. Gegenüber 0.1.0b9 keine Änderungen an Karten
+  oder Integration, nur die Versionsnummer.
+
 ## [0.1.0b9] – 2026-11-14
 
 ### Geändert
