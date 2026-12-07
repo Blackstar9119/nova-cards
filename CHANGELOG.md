@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an Nova Cards. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.1.1] – 2026-12-07
+
+### Geändert
+- Gleicher Stand wie 0.1.0, nur neu veröffentlicht: Der Tag v0.1.0 zeigte noch auf den Stand von 0.1.0b9.
+
 ## [0.1.0] – 2026-12-07
 
 ### Geändert
