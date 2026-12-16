@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen an Nova Cards. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Hinzugefügt
+- Saugroboter Card: Reinigungsmodus als Reiter (z. B. Nur Saugen, Saugen und Wischen, Nur Wischen) und Wassermenge und Wischmodus als
+  Dropdowns direkt in der Karte, ohne den Dialog von Home Assistant. Saugstärke wahlweise als Dropdown. Bei „Nur Saugen“ verschwinden
+  Wassermenge und Wischmodus, bei „Nur Wischen“ die Saugstärke. Neuer Editor-Bereich „Reinigungsmodus“.
+
 ## [0.1.1] – 2026-12-07
 
 ### Geändert

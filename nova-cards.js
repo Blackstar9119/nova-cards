@@ -5751,7 +5751,7 @@ ${c.show_source ? '<div class="pills src"></div>' : ""}</div>`;
     const tank = ["clean_water", "dirty_water", "washing", "drying"].some(has) || c.scene_auto !== false && t.some((x) => VTANK.test(x));
     return bag && tank ? "full" : bag ? "empty" : tank ? "wash" : "dock";
   }
-  var VCSS, VF, VDEF, VRUN, VCTL, vtitle, segId, fanName, SEG, batIcon, batOf, VERR, VNOERR, verrText, VSCENE, VPAT, VSTATES, vact, vents, VBAG, VTANK, VTOWER, NovaVacuumCard, VGEN, VBAT, VCTRL, VERRF, VERRK, VLOOK, VACT, VSCN, VFAN, VMAP, VMAPX, vvis, VSEG, VROOM, VSWL, VSW, VCONSL, VCONS, VLABELS, VHELPERS, NovaVacuumCardEditor;
+  var VCSS, VF, VDEF, VRUN, VCTL, vtitle, segId, fanName, optName, VNOMOP, VMOPONLY, pickOpts, SEG, batIcon, batOf, VERR, VNOERR, verrText, VSCENE, VPAT, VSTATES, vact, vents, VBAG, VTANK, VTOWER, NovaVacuumCard, VGEN, VBAT, VCTRL, VERRF, VERRK, VLOOK, VACT, VSCN, VFAN, SELE, MULTI, VCLEAN, VMAP, VMAPX, vvis, VSEG, VROOM, VSWL, VSW, VCONSL, VCONS, VLABELS, VHELPERS, NovaVacuumCardEditor;
   var init_vacuum = __esm({
     "src/vacuum.js"() {
       init_scene();
@@ -5891,6 +5891,18 @@ position:relative;order:0;height:var(--nova-vacuum-scene-height,100px)}
 @keyframes vc-drop{0%{opacity:0;transform:translateY(0)}15%{opacity:.95}100%{opacity:.3;transform:translateY(38px)}}
 @keyframes vc-bubl{0%{opacity:0;transform:translateY(0)}20%{opacity:.9}100%{opacity:0;transform:translateY(-30px)}}
 @keyframes vc-spl{0%{opacity:0;transform:translate(0,0)}30%{opacity:.9}100%{opacity:0;transform:translate(2px,-7px)}}
+.cm{display:flex;flex-direction:column;gap:var(--nv-s5)}
+.tabs{display:flex;gap:var(--nv-s2);padding:var(--nv-s2);border-radius:var(--nv-r-pill);background:var(--nv-chip);border:1px solid rgba(var(--nv-tint),.08)}
+.tabs .tb{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:var(--nv-s4) var(--nv-s3);border-radius:var(--nv-r-pill);font-size:var(--nv-fs-6);font-weight:var(--nv-fw-medium);text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;transition:background-color var(--nv-d2),color var(--nv-d2),box-shadow var(--nv-d2)}
+.tabs .tb span{overflow-wrap:anywhere;line-height:1.2}
+.tabs .tb.on{background:color-mix(in srgb,var(--nv-accent) var(--nv-fill),var(--nv-chip));color:color-mix(in srgb,var(--nv-accent-fg) var(--nv-fill-ink),var(--nv-fg));box-shadow:var(--nv-fill-edge)}
+.dds{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--nv-s4)}
+.dds:not(:has(.dd:not([hidden]))){display:none}
+.dd{display:flex;flex-direction:column;gap:var(--nv-s2);min-width:0}
+.dd .bt{margin:0}
+.dd select{width:100%;height:40px;box-sizing:border-box;padding:0 var(--nv-s6);border-radius:var(--nv-r-pill);border:1px solid var(--nv-box-border);background:var(--nv-chip);color:var(--nv-fg);font:inherit;font-size:var(--nv-fs-10);cursor:pointer;outline:none}
+.dd select:focus-visible{box-shadow:var(--nv-focus)}
+.dd option{background:var(--nv-popup-base);color:var(--nv-fg)}
 @keyframes vc-scrub{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
 @keyframes vc-wave{0%,100%{opacity:0;transform:scaleX(.4)}50%{opacity:.8;transform:scaleX(1)}}
 @keyframes vc-heat{0%{opacity:0;transform:translateY(6px)}40%{opacity:.75}100%{opacity:0;transform:translateY(-16px)}}
@@ -5918,7 +5930,11 @@ position:relative;order:0;height:var(--nova-vacuum-scene-height,100px)}
         map_action: "more-info",
         segment_mode: "roborock",
         segment_repeat: 1,
-        consumables_layout: "rows"
+        consumables_layout: "rows",
+        fan_speed_style: "pills",
+        fan_speed_name: "Saugstärke",
+        water_name: "Wassermenge",
+        mop_route_name: "Wischmodus"
       };
       VRUN = ["cleaning", "returning"];
       VCTL = {
@@ -5939,6 +5955,21 @@ position:relative;order:0;height:var(--nova-vacuum-scene-height,100px)}
         }
         const v = String(x).replace(/_/g, " ");
         return v.charAt(0).toUpperCase() + v.slice(1);
+      };
+      optName = (h, s, x) => {
+        try {
+          const t = h.formatEntityState?.(s, x);
+          if (t && t !== x) return t;
+        } catch {
+        }
+        const v = String(x).replace(/_/g, " ");
+        return v.charAt(0).toUpperCase() + v.slice(1);
+      };
+      VNOMOP = /^(off|none|vacuum|vacuum_?only|aus|saugen|nur_?saugen)$/i;
+      VMOPONLY = /^(mop|mop_?only|mopping|wipe|wischen|nur_?wischen)$/i;
+      pickOpts = (all, only) => {
+        const o = list(only);
+        return o.length ? (all || []).filter((x) => o.includes(x)) : all || [];
       };
       SEG = {
         roborock: (id, s, n) => ["vacuum", "send_command", { entity_id: id, command: "app_segment_clean", params: [{ segments: s.map(segId), repeat: n }] }],
@@ -6148,7 +6179,8 @@ position:relative;order:0;height:var(--nova-vacuum-scene-height,100px)}
 ${c.scene !== false ? VSCENE : ""}
 <div class="pills erb" hidden><div class="pill"><ha-icon icon="mdi:wrench-check-outline"></ha-icon><span class="t"></span></div></div>
 ${pills ? `<div class="ctl pl pills">${Object.entries(VCTL).map(([k, [ic, t]]) => `<div class="pill c-${k}"><ha-icon icon="${ic}"></ha-icon><span>${t}</span></div>`).join("")}</div>` : '<div class="ctl"><div class="cb sp" title="Spot"><ha-icon icon="mdi:target-variant"></ha-icon></div><div class="cb st" title="Stopp"><ha-icon icon="mdi:stop"></ha-icon></div><div class="cb pp" title="Start/Pause"><ha-icon icon="mdi:play"></ha-icon></div><div class="cb hm" title="Zur Station"><ha-icon icon="mdi:home-import-outline"></ha-icon></div><div class="cb lo" title="Suchen"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon></div></div>'}
-${c.show_fan_speed !== false ? '<div class="pills fs"></div>' : ""}
+${c.show_fan_speed !== false && c.fan_speed_style !== "dropdown" ? '<div class="pills fs"></div>' : ""}
+${this._cmOn() ? '<div class="blk cm"><div class="tabs" hidden></div><div class="dds"></div></div>' : ""}
 ${c.rooms.length ? `<div class="blk rooms">${rt ? `<div class="bt">${esc(rt)}</div>` : ""}<div class="pills"></div></div>` : ""}
 ${c.switches.length ? '<div class="blk sws"></div>' : ""}
 ${c.consumables.length ? `<div class="blk cons"><div class="${c.consumables_layout === "chips" ? "pills" : "list"}"></div></div>` : ""}</div>
@@ -6168,9 +6200,13 @@ ${c.map ? `<div class="mpnl">${mt ? `<div class="bt">${esc(mt)}</div>` : ""}<div
             lo: q(".lo"),
             sp: q(".sp"),
             fs: q(".fs"),
+            tabs: q(".cm .tabs"),
+            dds: q(".cm .dds"),
             rooms: q(".rooms .pills"),
             cons: q(".cons > div")
           };
+          this._dds = {};
+          this._tbKey = null;
           const e = this._e, svc = (s, d = {}) => this._h.callService("vacuum", s, { entity_id: c.entity, ...d });
           press(e.ic, { tap: () => this._act({ entity: c.entity, tap_action: c.tap_action }, "tap", true), hold: () => this._act({ entity: c.entity, hold_action: c.hold_action }, "hold") });
           this._allEl = q(".hd .all");
@@ -6381,6 +6417,7 @@ ${c.map ? `<div class="mpnl">${mt ? `<div class="bt">${esc(mt)}</div>` : ""}<div
           }
           this._swUp?.(h);
           if (e.fs) this._fans(s);
+          if (e.dds) this._cm(s);
           const rs = c.room_sensor && h.states[c.room_sensor], cur2 = rs && !["unknown", "unavailable", ""].includes(rs.state) ? rs.state.toLowerCase() : null;
           if (this._allEl) {
             const as = h.states[c.all];
@@ -6449,6 +6486,75 @@ ${c.map ? `<div class="mpnl">${mt ? `<div class="bt">${esc(mt)}</div>` : ""}<div
           e.fs.hidden = !fs.length;
           [...e.fs.children].forEach((el2) => el2.classList.toggle("on", el2.dataset.s === a.fan_speed));
         }
+        // Reinigungsmodus als Reiter, Saugstärke/Wassermenge/Wischmodus als Dropdowns
+        _cmOn() {
+          const c = this._c;
+          return !!(c.clean_mode || c.water || c.mop_route || c.show_fan_speed !== false && c.fan_speed_style === "dropdown");
+        }
+        _cm(s) {
+          const h = this._h, c = this._c, e = this._e, a = s?.attributes || {};
+          const ms = c.clean_mode && h.states[c.clean_mode], mode = ms?.state;
+          const known = ms && !["unavailable", "unknown"].includes(mode);
+          const mop = !known || !VNOMOP.test(mode), vac = !known || !VMOPONLY.test(mode);
+          const pick = (id, x) => this._h.callService(dom(id), "select_option", { entity_id: id, option: x });
+          const tabs = known ? pickOpts(ms.attributes.options, c.clean_modes) : [];
+          const key = tabs.join("\n");
+          if (key !== this._tbKey) {
+            this._tbKey = key;
+            e.tabs.replaceChildren(...tabs.map((x) => {
+              const el2 = document.createElement("div");
+              el2.className = "tb";
+              el2.dataset.s = x;
+              el2.innerHTML = "<span></span>";
+              el2.firstChild.textContent = optName(h, ms, x);
+              press(el2, { tap: () => pick(c.clean_mode, x), hold: () => moreInfo(this, c.clean_mode) });
+              return el2;
+            }));
+          }
+          e.tabs.hidden = !tabs.length;
+          [...e.tabs.children].forEach((el2) => el2.classList.toggle("on", el2.dataset.s === mode));
+          const fan = c.show_fan_speed !== false && c.fan_speed_style === "dropdown" && hasF(s, VF.FAN);
+          this._dd(
+            "fan",
+            fan && vac,
+            c.fan_speed_name,
+            pickOpts(a.fan_speed_list, c.fan_speeds),
+            a.fan_speed,
+            (x) => fanName(h, s, x),
+            (x) => this._h.callService("vacuum", "set_fan_speed", { entity_id: c.entity, fan_speed: x })
+          );
+          for (const [k, id, only, label] of [["water", c.water, c.water_levels, c.water_name], ["route", c.mop_route, c.mop_routes, c.mop_route_name]]) {
+            const es = id && h.states[id], ok3 = es && !["unavailable", "unknown"].includes(es.state);
+            this._dd(k, ok3 && mop, label, ok3 ? pickOpts(es.attributes.options, only) : [], es?.state, (x) => optName(h, es, x), (x) => pick(id, x));
+          }
+        }
+        _dd(k, show, label, opts, cur2, nm, set2) {
+          let d = this._dds[k];
+          if (!d) {
+            d = document.createElement("label");
+            d.className = "dd";
+            d.innerHTML = '<span class="bt"></span><select></select>';
+            d.lastChild.addEventListener("change", (ev) => d._set?.(ev.target.value));
+            this._e.dds.append(d);
+            this._dds[k] = d;
+          }
+          d._set = set2;
+          d.hidden = !show || !opts.length;
+          if (d.hidden) return;
+          d.firstChild.textContent = label ?? "";
+          const all = cur2 && !opts.includes(cur2) ? [...opts, cur2] : opts, key = `${all.join("\n")}|${cur2}`;
+          if (d._key !== key) {
+            d._key = key;
+            d.lastChild.replaceChildren(...all.map((x) => {
+              const o = document.createElement("option");
+              o.value = x;
+              o.textContent = nm(x);
+              o.disabled = !opts.includes(x);
+              return o;
+            }));
+          }
+          d.lastChild.value = cur2 ?? "";
+        }
         // image.* bei Zustandswechsel neu laden, camera.* im Takt, solange der Roboter fährt
         _mapSync(force) {
           const e = this._e, id = this._c.map, ms = id && this._h?.states[id], p = ms?.attributes.entity_picture;
@@ -6509,7 +6615,20 @@ ${c.map ? `<div class="mpnl">${mt ? `<div class="bt">${esc(mt)}</div>` : ""}<div
         g2({ name: "drying", selector: { entity: {} } }, { name: "charging", selector: { entity: {} } }),
         { name: "station", selector: { entity: {} } }
       ];
-      VFAN = (c) => [{ name: "show_fan_speed", selector: { boolean: {} } }, ...c.show_fan_speed === false ? [] : [{ name: "fan_speeds", selector: { text: { multiple: true } } }]];
+      VFAN = (c) => [{ name: "show_fan_speed", selector: { boolean: {} } }, ...c.show_fan_speed === false ? [] : [
+        g2(sel("fan_speed_style", [["pills", "Pillen"], ["dropdown", "Dropdown"]]), { name: "fan_speed_name", selector: T }),
+        { name: "fan_speeds", selector: { text: { multiple: true } } }
+      ]];
+      SELE = { entity: { domain: ["select", "input_select"] } };
+      MULTI = { text: { multiple: true } };
+      VCLEAN = [
+        { name: "clean_mode", selector: SELE },
+        { name: "clean_modes", selector: MULTI },
+        g2({ name: "water", selector: SELE }, { name: "water_name", selector: T }),
+        { name: "water_levels", selector: MULTI },
+        g2({ name: "mop_route", selector: SELE }, { name: "mop_route_name", selector: T }),
+        { name: "mop_routes", selector: MULTI }
+      ];
       VMAP = (c) => [
         g2({ name: "map", selector: { entity: { domain: ["camera", "image"] } } }, { name: "map_title", selector: T }),
         ...c.map ? VMAPX : []
@@ -6524,7 +6643,7 @@ ${c.map ? `<div class="mpnl">${mt ? `<div class="bt">${esc(mt)}</div>` : ""}<div
           { name: "map_max_height", selector: { number: { min: 0, max: 800, step: 10, mode: "box", unit_of_measurement: "px" } } }
         )
       ];
-      vvis = (c) => `${c.scene === false}|${c.show_fan_speed === false}|${!!c.map}|${c.entity}`;
+      vvis = (c) => `${c.scene === false}|${c.show_fan_speed === false}|${c.fan_speed_style}|${!!c.map}|${c.entity}`;
       VSEG = [
         { name: "rooms_title", selector: T },
         g2({ name: "room_sensor", selector: { entity: { domain: ["sensor", "select", "input_select"] } } }, { name: "all", selector: { entity: {} } }),
@@ -6590,6 +6709,16 @@ ${c.map ? `<div class="mpnl">${mt ? `<div class="bt">${esc(mt)}</div>` : ""}<div
         segment_repeat: "Durchgänge",
         segments: "Segment-IDs",
         consumables_layout: "Darstellung",
+        fan_speed_style: "Darstellung Saugstärke",
+        fan_speed_name: "Überschrift Saugstärke",
+        clean_mode: "Reinigungsmodus",
+        clean_modes: "Nur diese Modi zeigen",
+        water: "Wassermenge",
+        water_name: "Überschrift Wassermenge",
+        water_levels: "Nur diese Stufen zeigen",
+        mop_route: "Wischmodus",
+        mop_route_name: "Überschrift Wischmodus",
+        mop_routes: "Nur diese Modi zeigen",
         below: "Warnen unter",
         max: "Maximum (für Balken)",
         tap_action: "Aktion beim Antippen",
@@ -6612,6 +6741,13 @@ ${c.map ? `<div class="mpnl">${mt ? `<div class="bt">${esc(mt)}</div>` : ""}<div
         status: "Text unter dem Namen, z. B. sensor.robbi_status. Leer = Zustand des Roboters",
         tap_action: "Standard: Details des Roboters",
         fan_speeds: "Leer = alle Stufen des Roboters. Genaue Namen wie in fan_speed_list",
+        fan_speed_style: "Dropdown = platzsparend neben Wassermenge und Wischmodus",
+        clean_mode: "Select des Roboters, z. B. select.robbi_reinigungsmodus – erscheint als Reiter. Bei „Nur Saugen“ verschwinden Wassermenge und Wischmodus, bei „Nur Wischen“ die Saugstärke",
+        clean_modes: "Leer = alle. Genaue Werte wie im Select, z. B. vacuum, vac_and_mop, mop",
+        water: "Select für den Wasserfluss, z. B. select.robbi_wisch_intensitat – als Dropdown",
+        water_levels: "Leer = alle. Genaue Werte wie im Select, z. B. low, medium, high",
+        mop_route: "Select für die Wischroute, z. B. select.robbi_mopp_modus – als Dropdown",
+        mop_routes: "Leer = alle. Genaue Werte wie im Select, z. B. standard, deep, fast",
         map: "z. B. image.robbi_karte oder camera.robbi_map",
         layout: "Automatisch = Karte daneben, sobald die Karte breit genug ist (z. B. im Popup)",
         map_title: "„-“ = ohne Überschrift",
@@ -6646,6 +6782,7 @@ ${c.map ? `<div class="mpnl">${mt ? `<div class="bt">${esc(mt)}</div>` : ""}<div
             this._section("general", "mdi:cog-outline", "Allgemein", (b) => b.append(form(VGEN))),
             this._section("battery", "mdi:battery-60", "Akku", (b) => b.append(form(VBAT))),
             this._section("controls", "mdi:play-pause", "Bedienung", (b) => b.append(form(VCTRL), this._h4("Saugstärke"), form(VFAN(data)))),
+            this._section("cleaning", "mdi:water-outline", "Reinigungsmodus", (b) => b.append(form(VCLEAN))),
             this._section("map", "mdi:map-outline", "Karte", (b) => b.append(form(VMAP(data)))),
             this._section("scene", "mdi:robot-vacuum", "Animation", (b) => {
               b.append(form(VSCN(data)));
