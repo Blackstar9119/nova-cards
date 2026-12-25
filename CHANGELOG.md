@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen an Nova Cards. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+- Thermostat, Licht und Modular: Option **Raum im Namen anzeigen** (`show_area`). Setzt den Raum aus der Bereichszuordnung von
+  Home Assistant vor den Namen („Heizung“ → „Badezimmer Heizung“). Eigene Namen bleiben, steht der Raum schon im Namen, kommt er
+  nicht doppelt. Standard: aus.
+
 ## [0.1.1] – 2026-12-07
 
 ### Geändert

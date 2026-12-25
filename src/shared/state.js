@@ -17,7 +17,8 @@ export const fmtState = (h, s) => {
 };
 export const unitJoin = (v, u) => !u ? `${v}` : u.startsWith('°') ? `${v}${u}` : `${v} ${u}`;
 export const decOf = st => (String(st).split('.')[1] || '').length;
-export const nameOf = (h, o) => o.name ?? h.states[o.entity]?.attributes.friendly_name ?? o.entity ?? '';
+// area = true: Raum davor („Badezimmer Heizung“), außer der Eintrag hat einen eigenen Namen
+export const nameOf = (h, o, area) => { if (o.name != null) return o.name; const n = h.states[o.entity]?.attributes.friendly_name ?? o.entity ?? ''; return area ? withArea(h, o.entity, n) : n; };
 // Icons nach device_class (wie im HA-Frontend), sonst wäre jeder Sensor ohne eigenes Icon ein Auge. Binärsensoren: [aus, an]
 const SCLASS = {temperature: 'mdi:thermometer', humidity: 'mdi:water-percent', battery: 'mdi:battery', power: 'mdi:flash', energy: 'mdi:lightning-bolt',
   illuminance: 'mdi:brightness-5', pressure: 'mdi:gauge', atmospheric_pressure: 'mdi:gauge', co2: 'mdi:molecule-co2', carbon_dioxide: 'mdi:molecule-co2',
@@ -41,6 +42,8 @@ export const langOf = h => h.locale?.language || h.language || 'de';
 export const tzOf = h => h.locale?.time_zone === 'server' ? h.config?.time_zone : undefined;
 // Bereich einer Entität (direkt oder über ihr Gerät)
 export const areaOf = (h, id) => { const e = h.entities?.[id]; return (e && (e.area_id || h.devices?.[e.device_id]?.area_id)) || null; };
+// Raum vor den Namen setzen (Option show_area). Steht er schon drin oder ist keiner zugeordnet, bleibt der Name
+export const withArea = (h, id, name) => { const a = h.areas?.[areaOf(h, id)]?.name; return !a || name.toLowerCase().includes(a.toLowerCase()) ? name : `${a} ${name}`; };
 // supported_features prüfen
 export const hasF = (s, f) => ((s?.attributes.supported_features || 0) & f) === f;
 
