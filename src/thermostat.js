@@ -1,6 +1,6 @@
 import {define, docUrl, tag} from './shared/define.js';
 import {esc} from './shared/utils.js';
-import {fmtNum, haUnitJoin} from './shared/state.js';
+import {fmtNum, haUnitJoin, nameOf} from './shared/state.js';
 import {moreInfo, hassAction} from './shared/actions.js';
 import {CARD_CSS, SECTION_EDITOR_CSS, MAPROW_CSS} from './shared/styles.js';
 import {hassChanged, entityIds} from './shared/lifecycle.js';
@@ -48,21 +48,22 @@ const S_CTRL = (h, c) => {
   ];
 };
 const S_LOOK = c => [
-  {name: 'compact', selector: {boolean: {}}},
+  grid({name: 'compact', selector: {boolean: {}}}, {name: 'show_area', selector: {boolean: {}}}),
   grid({name: 'show_graph', selector: {boolean: {}}}, ...(c.show_graph ? [{name: 'graph_hours', selector: {number: {min: 1, max: 168, mode: 'box', unit_of_measurement: 'h'}}}] : [])),
 ];
 const S_ACT = [{name: 'tap_action', selector: {ui_action: {}}}];
 // Diese Einstellungen blenden Felder ein oder aus
 const VIS = ['entity', 'show_modes', 'show_graph'];
-const EDITOR_DEFAULTS = {show_graph: true, graph_hours: 24, show_modes: true, show_presets: false, compact: true};
+const EDITOR_DEFAULTS = {show_graph: true, graph_hours: 24, show_modes: true, show_presets: false, compact: true, show_area: false};
 
 class NovaThermostatCardEditor extends NovaEditorBase {
   static labels = {
     entity: 'Thermostat', name: 'Name', icon: 'Icon', sensor: 'Raumsensor (optional, genauer als Thermostat)', windows: 'Fenster & Türen',
     show_graph: 'Verlauf anzeigen', graph_hours: 'Verlauf (Stunden)', show_modes: 'Modi anzeigen', show_presets: 'Presets anzeigen',
-    compact: 'Kompakt', modes: 'Nur diese Modi (leer = alle)', step: 'Schrittweite', humidity: 'Luftfeuchte-Sensor', tap_action: 'Aktion beim Antippen des Kopfes',
+    compact: 'Kompakt', show_area: 'Raum im Namen anzeigen', modes: 'Nur diese Modi (leer = alle)', step: 'Schrittweite', humidity: 'Luftfeuchte-Sensor', tap_action: 'Aktion beim Antippen des Kopfes',
   };
   static helpers = {
+    show_area: 'Setzt den Raum aus Home Assistant davor: „Heizung“ wird zu „Badezimmer Heizung“. Ein eigener Name bleibt, wie er ist.',
     sensor: 'Für Anzeige und Verlauf. Ohne: Ist-Temperatur des Thermostats',
     step: 'Leer = Wert vom Thermostat (meist 0,5°)',
   };
@@ -214,7 +215,7 @@ class NovaThermostatCard extends HTMLElement {
     e.ic.classList.toggle('on', heat);
     e.ic.classList.toggle('cool', cool);
     e.icon.setAttribute('icon', c.icon || (heat ? 'mdi:fire' : cool ? 'mdi:snowflake' : 'mdi:thermostat'));
-    e.name.textContent = c.name || a.friendly_name || c.entity;
+    e.name.textContent = c.name || nameOf(h, {entity: c.entity}, c.show_area);
     e.sub.textContent = [MODE_NAMES[s.state] || s.state, act && act !== s.state ? ACTION_NAMES[act] || act : ''].filter(Boolean).join(' · ');
     e.card.classList.toggle('warn', c.windows.some(id => h.states[id]?.state === 'on'));
 

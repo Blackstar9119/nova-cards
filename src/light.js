@@ -1,6 +1,6 @@
 import {define, docUrl, tag} from './shared/define.js';
 import {esc} from './shared/utils.js';
-import {areaOf} from './shared/state.js';
+import {areaOf, nameOf} from './shared/state.js';
 import {moreInfo, hassAction} from './shared/actions.js';
 import {press} from './shared/long-press.js';
 import {CARD_CSS, SECTION_EDITOR_CSS, MAPROW_CSS} from './shared/styles.js';
@@ -86,18 +86,19 @@ const SRC = c => [
   ...(c.area ? [{name: 'exclude', selector: {entity: {multiple: true, domain: 'light'}}}, {name: 'hide_group_members', selector: {boolean: {}}}] : []),
 ];
 const COLORS = [{name: 'show_colors', selector: {boolean: {}}}];
-const LOOK = [
+// Raum anzeigen und Raum entfernen schließen sich aus
+const LOOK = c => [
   {type: 'grid', name: '', schema: [{name: 'use_light_color', selector: {boolean: {}}}, {name: 'show_all_off', selector: {boolean: {}}}]},
-  {name: 'strip_area_name', selector: {boolean: {}}},
+  {type: 'grid', name: '', schema: [{name: 'show_area', selector: {boolean: {}}}, ...(c.show_area ? [] : [{name: 'strip_area_name', selector: {boolean: {}}}])]},
 ];
-const vis = c => `${!!c.area}|${c.show_colors !== false}`;
+const vis = c => `${!!c.area}|${c.show_colors !== false}|${!!c.show_area}`;
 const LAMP = [
   {name: 'entity', required: true, selector: {entity: {domain: 'light'}}},
   {type: 'grid', name: '', schema: [{name: 'name', selector: {text: {}}}, {name: 'icon', selector: {icon: {}}, context: {icon_entity: 'entity'}}]},
   {name: 'slider', selector: {boolean: {}}},
 ];
 const LAMP_ACT = [{name: 'tap_action', selector: {ui_action: {}}}, {name: 'hold_action', selector: {ui_action: {}}}];
-const EDITOR_DEFAULTS = {show_header: true, show_all_off: true, use_light_color: true, show_colors: true, hide_group_members: true, strip_area_name: true};
+const EDITOR_DEFAULTS = {show_header: true, show_all_off: true, use_light_color: true, show_colors: true, hide_group_members: true, strip_area_name: true, show_area: false};
 const toLamp = x => typeof x === 'string' ? {entity: x} : {...x};
 const LIGHT_EDITOR_CSS = `
 .dots{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -110,12 +111,13 @@ class NovaLightCardEditor extends NovaEditorBase {
     title: 'Titel', icon: 'Icon', area: 'Bereich (alle Lampen automatisch)', exclude: 'Ausblenden (bei Bereich)', show_header: 'Kopfzeile',
     show_all_off: '„Alle aus“-Knopf', use_light_color: 'In Lichtfarbe leuchten', show_colors: 'Farbknöpfe anzeigen',
     entity: 'Lampe', name: 'Name', slider: 'Helligkeitsregler', tap_action: 'Aktion beim Antippen', hold_action: 'Aktion bei langem Drücken',
-    hide_group_members: 'Lampen einer Lichtgruppe ausblenden', strip_area_name: 'Raumnamen aus Lampennamen entfernen',
+    hide_group_members: 'Lampen einer Lichtgruppe ausblenden', strip_area_name: 'Raumnamen aus Lampennamen entfernen', show_area: 'Raum im Namen anzeigen',
   };
   static helpers = {
     area: 'Optional. Neue Lampen im Bereich erscheinen von selbst',
     hide_group_members: 'Ist eine Lichtgruppe (z. B. Deckenlampen) im Bereich, erscheint nur die Gruppe, nicht jede einzelne Lampe darin.',
     strip_area_name: '„Wohnzimmer Pilzlampe“ wird zu „Pilzlampe“. Eigene Namen bleiben, wie sie sind.',
+    show_area: 'Setzt den Raum aus Home Assistant davor: „Spiegellampe“ wird zu „Badezimmer Spiegellampe“. Eigene Namen bleiben, wie sie sind.',
     slider: 'Aus = nur an/aus, die Kachel wird flacher (z. B. für kleine Displays). Gilt nur für dimmbare Lampen.',
   };
   setConfig(c) { if (JSON.stringify(c) !== this._emitted) super.setConfig(c); }
@@ -155,7 +157,7 @@ class NovaLightCardEditor extends NovaEditorBase {
           this._config.entities = this._internal;
         }));
       }),
-      this._section('look', 'mdi:palette-outline', 'Aussehen', b => b.append(form(LOOK))));
+      this._section('look', 'mdi:palette-outline', 'Aussehen', b => b.append(form(LOOK(data)))));
   }
   // Standardwerte und leere Farblisten weglassen, Lampen ohne Extras als reine Entity-ID
   _clean(c) {
@@ -425,7 +427,7 @@ class NovaLightCard extends HTMLElement {
       x.t.classList.toggle('on', on);
       x.t.classList.toggle('na', na);
       x.ic.setAttribute('icon', x.o.icon || a.icon || (on ? 'mdi:lightbulb-on' : 'mdi:lightbulb-outline'));
-      x.nm.textContent = x.o.name || this._strip(a.friendly_name || x.id, x.id);
+      x.nm.textContent = x.o.name || (this._c.show_area ? nameOf(h, {entity: x.id}, true) : this._strip(a.friendly_name || x.id, x.id));
       x.st.textContent = na ? 'nicht erreichbar' : on ? (dimmable ? `${pct} %` : 'an') : 'aus';
       const rgb = this._c.use_light_color !== false && on && a.rgb_color;
       if (rgb) x.t.style.setProperty('--lc', `rgb(${rgb.join(',')})`); else x.t.style.removeProperty('--lc');

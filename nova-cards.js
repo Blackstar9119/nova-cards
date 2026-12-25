@@ -1,4 +1,4 @@
-/* Nova Cards v0.1.1 | MIT | https://github.com/Blackstar9119/nova-cards
+/* Nova Cards v0.1.2b1 | MIT | https://github.com/Blackstar9119/nova-cards
    Raum, Thermostat, Licht, Navi, Modular, Kamera, Media, Saugroboter, Müllkalender, Wetter, Pop-up, Bereich, Swipe, Chips, Gerät, 3D-Drucker, Fernbedienung, Timer, Uhr, Einkauf, Notiz, Rezeptliste, Rezeptbuch – alle als custom:nova-*.
    Erzeugt mit „npm run build“ aus src/ – diese Datei nicht direkt bearbeiten. */
 (() => {
@@ -790,7 +790,7 @@
     if (a.above != null || a.below != null) return NUMRE.test(v) && (a.above == null || n > a.above) && (a.below == null || n < a.below);
     return ["on", "problem"].includes(v);
   }
-  var OFF, isOn, DICON, TOGGLE, PRESS, fmtState, unitJoin, decOf, nameOf, SCLASS, BCLASS, classIcon, iconOf, langOf, tzOf, areaOf, hasF, DUR_U, clockOf, idleState, NUM_LOCALE, fmtNum, PCT_BLANK, haUnitJoin, SLIDE;
+  var OFF, isOn, DICON, TOGGLE, PRESS, fmtState, unitJoin, decOf, nameOf, SCLASS, BCLASS, classIcon, iconOf, langOf, tzOf, areaOf, withArea, hasF, DUR_U, clockOf, idleState, NUM_LOCALE, fmtNum, PCT_BLANK, haUnitJoin, SLIDE;
   var init_state = __esm({
     "src/shared/state.js"() {
       init_utils();
@@ -811,7 +811,11 @@
       };
       unitJoin = (v, u) => !u ? `${v}` : u.startsWith("°") ? `${v}${u}` : `${v} ${u}`;
       decOf = (st) => (String(st).split(".")[1] || "").length;
-      nameOf = (h, o) => o.name ?? h.states[o.entity]?.attributes.friendly_name ?? o.entity ?? "";
+      nameOf = (h, o, area) => {
+        if (o.name != null) return o.name;
+        const n = h.states[o.entity]?.attributes.friendly_name ?? o.entity ?? "";
+        return area ? withArea(h, o.entity, n) : n;
+      };
       SCLASS = {
         temperature: "mdi:thermometer",
         humidity: "mdi:water-percent",
@@ -873,6 +877,10 @@
       areaOf = (h, id) => {
         const e = h.entities?.[id];
         return e && (e.area_id || h.devices?.[e.device_id]?.area_id) || null;
+      };
+      withArea = (h, id, name) => {
+        const a = h.areas?.[areaOf(h, id)]?.name;
+        return !a || name.toLowerCase().includes(a.toLowerCase()) ? name : `${a} ${name}`;
       };
       hasF = (s, f3) => ((s?.attributes.supported_features || 0) & f3) === f3;
       DUR_U = { ms: 1e-3, s: 1, min: 60, h: 3600, d: 86400 };
@@ -2049,12 +2057,12 @@ font:inherit;font-size:var(--nv-fs-10);outline:none;-webkit-appearance:none;appe
         ];
       };
       S_LOOK = (c) => [
-        { name: "compact", selector: { boolean: {} } },
+        grid({ name: "compact", selector: { boolean: {} } }, { name: "show_area", selector: { boolean: {} } }),
         grid({ name: "show_graph", selector: { boolean: {} } }, ...c.show_graph ? [{ name: "graph_hours", selector: { number: { min: 1, max: 168, mode: "box", unit_of_measurement: "h" } } }] : [])
       ];
       S_ACT = [{ name: "tap_action", selector: { ui_action: {} } }];
       VIS = ["entity", "show_modes", "show_graph"];
-      EDITOR_DEFAULTS = { show_graph: true, graph_hours: 24, show_modes: true, show_presets: false, compact: true };
+      EDITOR_DEFAULTS = { show_graph: true, graph_hours: 24, show_modes: true, show_presets: false, compact: true, show_area: false };
       NovaThermostatCardEditor = class extends NovaEditorBase {
         _build() {
           const r = this.shadowRoot;
@@ -2091,12 +2099,14 @@ font:inherit;font-size:var(--nv-fs-10);outline:none;-webkit-appearance:none;appe
         show_modes: "Modi anzeigen",
         show_presets: "Presets anzeigen",
         compact: "Kompakt",
+        show_area: "Raum im Namen anzeigen",
         modes: "Nur diese Modi (leer = alle)",
         step: "Schrittweite",
         humidity: "Luftfeuchte-Sensor",
         tap_action: "Aktion beim Antippen des Kopfes"
       });
       __publicField(NovaThermostatCardEditor, "helpers", {
+        show_area: "Setzt den Raum aus Home Assistant davor: „Heizung“ wird zu „Badezimmer Heizung“. Ein eigener Name bleibt, wie er ist.",
         sensor: "Für Anzeige und Verlauf. Ohne: Ist-Temperatur des Thermostats",
         step: "Leer = Wert vom Thermostat (meist 0,5°)"
       });
@@ -2253,7 +2263,7 @@ font:inherit;font-size:var(--nv-fs-10);outline:none;-webkit-appearance:none;appe
           e.ic.classList.toggle("on", heat);
           e.ic.classList.toggle("cool", cool);
           e.icon.setAttribute("icon", c.icon || (heat ? "mdi:fire" : cool ? "mdi:snowflake" : "mdi:thermostat"));
-          e.name.textContent = c.name || a.friendly_name || c.entity;
+          e.name.textContent = c.name || nameOf(h, { entity: c.entity }, c.show_area);
           e.sub.textContent = [MODE_NAMES[s.state] || s.state, act && act !== s.state ? ACTION_NAMES[act] || act : ""].filter(Boolean).join(" · ");
           e.card.classList.toggle("warn", c.windows.some((id) => h.states[id]?.state === "on"));
           const sensor = c.sensor && h.states[c.sensor];
@@ -2398,18 +2408,18 @@ ha-icon{--mdc-icon-size:18px;display:flex}`;
         ...c.area ? [{ name: "exclude", selector: { entity: { multiple: true, domain: "light" } } }, { name: "hide_group_members", selector: { boolean: {} } }] : []
       ];
       COLORS = [{ name: "show_colors", selector: { boolean: {} } }];
-      LOOK2 = [
+      LOOK2 = (c) => [
         { type: "grid", name: "", schema: [{ name: "use_light_color", selector: { boolean: {} } }, { name: "show_all_off", selector: { boolean: {} } }] },
-        { name: "strip_area_name", selector: { boolean: {} } }
+        { type: "grid", name: "", schema: [{ name: "show_area", selector: { boolean: {} } }, ...c.show_area ? [] : [{ name: "strip_area_name", selector: { boolean: {} } }]] }
       ];
-      vis2 = (c) => `${!!c.area}|${c.show_colors !== false}`;
+      vis2 = (c) => `${!!c.area}|${c.show_colors !== false}|${!!c.show_area}`;
       LAMP = [
         { name: "entity", required: true, selector: { entity: { domain: "light" } } },
         { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "icon", selector: { icon: {} }, context: { icon_entity: "entity" } }] },
         { name: "slider", selector: { boolean: {} } }
       ];
       LAMP_ACT = [{ name: "tap_action", selector: { ui_action: {} } }, { name: "hold_action", selector: { ui_action: {} } }];
-      EDITOR_DEFAULTS2 = { show_header: true, show_all_off: true, use_light_color: true, show_colors: true, hide_group_members: true, strip_area_name: true };
+      EDITOR_DEFAULTS2 = { show_header: true, show_all_off: true, use_light_color: true, show_colors: true, hide_group_members: true, strip_area_name: true, show_area: false };
       toLamp = (x) => typeof x === "string" ? { entity: x } : { ...x };
       LIGHT_EDITOR_CSS = `
 .dots{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -2456,7 +2466,7 @@ ha-icon{--mdc-icon-size:18px;display:flex}`;
                 this._config.entities = this._internal;
               }));
             }),
-            this._section("look", "mdi:palette-outline", "Aussehen", (b) => b.append(form(LOOK2)))
+            this._section("look", "mdi:palette-outline", "Aussehen", (b) => b.append(form(LOOK2(data))))
           );
         }
         // Standardwerte und leere Farblisten weglassen, Lampen ohne Extras als reine Entity-ID
@@ -2585,12 +2595,14 @@ ha-icon{--mdc-icon-size:18px;display:flex}`;
         tap_action: "Aktion beim Antippen",
         hold_action: "Aktion bei langem Drücken",
         hide_group_members: "Lampen einer Lichtgruppe ausblenden",
-        strip_area_name: "Raumnamen aus Lampennamen entfernen"
+        strip_area_name: "Raumnamen aus Lampennamen entfernen",
+        show_area: "Raum im Namen anzeigen"
       });
       __publicField(NovaLightCardEditor, "helpers", {
         area: "Optional. Neue Lampen im Bereich erscheinen von selbst",
         hide_group_members: "Ist eine Lichtgruppe (z. B. Deckenlampen) im Bereich, erscheint nur die Gruppe, nicht jede einzelne Lampe darin.",
         strip_area_name: "„Wohnzimmer Pilzlampe“ wird zu „Pilzlampe“. Eigene Namen bleiben, wie sie sind.",
+        show_area: "Setzt den Raum aus Home Assistant davor: „Spiegellampe“ wird zu „Badezimmer Spiegellampe“. Eigene Namen bleiben, wie sie sind.",
         slider: "Aus = nur an/aus, die Kachel wird flacher (z. B. für kleine Displays). Gilt nur für dimmbare Lampen."
       });
       __publicField(NovaLightCardEditor, "openSections", ["general", "lamps"]);
@@ -2760,7 +2772,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
             x.t.classList.toggle("on", on);
             x.t.classList.toggle("na", na);
             x.ic.setAttribute("icon", x.o.icon || a.icon || (on ? "mdi:lightbulb-on" : "mdi:lightbulb-outline"));
-            x.nm.textContent = x.o.name || this._strip(a.friendly_name || x.id, x.id);
+            x.nm.textContent = x.o.name || (this._c.show_area ? nameOf(h, { entity: x.id }, true) : this._strip(a.friendly_name || x.id, x.id));
             x.st.textContent = na ? "nicht erreichbar" : on ? dimmable ? `${pct} %` : "an" : "aus";
             const rgb = this._c.use_light_color !== false && on && a.rgb_color;
             if (rgb) x.t.style.setProperty("--lc", `rgb(${rgb.join(",")})`);
@@ -4063,7 +4075,7 @@ ha-icon{--mdc-icon-size:22px;display:flex}
           return (h) => {
             const s = b.status && h.states[b.status];
             const on = b.active ? isOn(h.states[b.active]) : isOn(s);
-            if (!b.name && ent) q("b").textContent = h.states[ent]?.attributes.friendly_name || "";
+            if (!b.name && ent) q("b").textContent = h.states[ent] ? nameOf(h, { entity: ent }, this._c.show_area) : "";
             setIcon(ic, b.icon || s?.attributes.icon || "mdi:devices");
             hd.classList.toggle("on", on);
             sm.textContent = s ? fmtState(h, s) : b.active ? on ? "an" : "aus" : "";
@@ -4101,9 +4113,9 @@ ha-icon{--mdc-icon-size:22px;display:flex}
               el2.classList.toggle("na", !s || s.state === "unavailable");
               setIcon(el2.firstChild, iconOf(h, o, "mdi:information-outline"));
               const v = valueOf(h, s, o);
-              if (chips) el2.lastChild.textContent = o.name === "" ? v : `${nameOf(h, o)} · ${v}`;
+              if (chips) el2.lastChild.textContent = o.name === "" ? v : `${nameOf(h, o, this._c.show_area)} · ${v}`;
               else {
-                el2.children[1].textContent = nameOf(h, o);
+                el2.children[1].textContent = nameOf(h, o, this._c.show_area);
                 el2.children[2].textContent = v;
               }
             });
@@ -4127,7 +4139,7 @@ ha-icon{--mdc-icon-size:22px;display:flex}
             el2.classList.toggle("na", !s || s.state === "unavailable");
             el2.classList.toggle("on", isOn(s) && !PRESS[dom(o.entity)]);
             setIcon(el2.firstChild, iconOf(h, o, "mdi:power"));
-            el2.querySelector("b").textContent = nameOf(h, o);
+            el2.querySelector("b").textContent = nameOf(h, o, this._c.show_area);
             el2.querySelector("small").textContent = s ? valueOf(h, s, o) : "nicht gefunden";
           });
         },
@@ -4164,7 +4176,7 @@ ha-icon{--mdc-icon-size:22px;display:flex}
             const s = h.states[o.entity], D = SLIDE[dom(o.entity)];
             el2.classList.toggle("na", !s || !D || s.state === "unavailable");
             setIcon(el2.querySelector(".i"), iconOf(h, o, "mdi:tune-variant"));
-            el2.querySelector(".k").textContent = nameOf(h, o);
+            el2.querySelector(".k").textContent = nameOf(h, o, this._c.show_area);
             inp.disabled = !s || !D || s.state === "unavailable";
             if (!s || !D) {
               el2.querySelector(".v").textContent = s ? fmtState(h, s) : "–";
@@ -4196,7 +4208,7 @@ ha-icon{--mdc-icon-size:22px;display:flex}
             el2.classList.toggle("na", !!o.entity && (!s || s.state === "unavailable"));
             el2.classList.toggle("on", !!s && TOGGLE.includes(dom(o.entity)) && isOn(s));
             setIcon(el2.firstChild, iconOf(h, o, "mdi:gesture-tap-button"));
-            el2.lastChild.textContent = o.name ?? (s?.attributes.friendly_name || "");
+            el2.lastChild.textContent = o.name ?? (s?.attributes.friendly_name ? nameOf(h, o, this._c.show_area) : "");
           });
         },
         alerts(b, w) {
@@ -4219,7 +4231,7 @@ ha-icon{--mdc-icon-size:22px;display:flex}
               if (!hit) return;
               lvl = Math.max(lvl, o.level === "error" ? 2 : o.level === "info" ? 0 : 1);
               setIcon(el2.firstChild, o.icon || (o.level === "error" ? "mdi:alert-octagon" : o.level === "info" ? "mdi:information" : "mdi:alert"));
-              el2.lastChild.textContent = o.message ? o.message.replace("{state}", fmtState(h, s)) : `${nameOf(h, o)}: ${fmtState(h, s)}`;
+              el2.lastChild.textContent = o.message ? o.message.replace("{state}", fmtState(h, s)) : `${nameOf(h, o, this._c.show_area)}: ${fmtState(h, s)}`;
             });
             w.hidden = !els.some(([el2]) => !el2.hidden);
             return b.glow === false ? 0 : lvl;
@@ -4368,8 +4380,9 @@ ha-icon{--mdc-icon-size:22px;display:flex}
           ]
         }
       };
-      MLOOK = [{ name: "size", selector: { number: { min: 50, max: 250, step: 10, mode: "slider", unit_of_measurement: "%" } } }];
+      MLOOK = [{ name: "show_area", selector: { boolean: {} } }, { name: "size", selector: { number: { min: 50, max: 250, step: 10, mode: "slider", unit_of_measurement: "%" } } }];
       MHELPERS = {
+        show_area: "Setzt den Raum aus Home Assistant davor: „Fenster“ wird zu „Badezimmer Fenster“. Eigene Namen bleiben, wie sie sind.",
         size: "Skaliert die ganze Karte, z. B. 150 % für Wandpanels. Standard 100 %",
         status: "Text unter dem Namen. Aus/Standby/Idle = inaktiv",
         active: "Optional: bestimmt, ob das Icon leuchtet (statt Status-Entität)",
@@ -4397,9 +4410,10 @@ ha-icon{--mdc-icon-size:22px;display:flex}
           r.innerHTML = `<style>${SECTION_EDITOR_CSS}</style><div class="wrap"></div>`;
           r.querySelector(".wrap").append(
             this._section("blocks", "mdi:view-dashboard-outline", "Bausteine", (w) => this._blockList(w)),
-            this._section("look", "mdi:palette-outline", "Aussehen", (w) => w.append(this._form(MLOOK, { size: 100, ...this._config }, (v) => {
-              const n = merge(this._config, ["size"], v);
+            this._section("look", "mdi:palette-outline", "Aussehen", (w) => w.append(this._form(MLOOK, { size: 100, show_area: false, ...this._config }, (v) => {
+              const n = merge(this._config, names(MLOOK), v);
               if (n.size === 100) delete n.size;
+              if (!n.show_area) delete n.show_area;
               this._emit(n);
             })))
           );
@@ -4511,7 +4525,7 @@ ha-icon{--mdc-icon-size:22px;display:flex}
           this._rebuild();
         }
       };
-      __publicField(NovaModularCardEditor, "labels", { ...BASE_LABELS, size: "Größe", hide_idle: "Bei 0 / aus ausblenden" });
+      __publicField(NovaModularCardEditor, "labels", { ...BASE_LABELS, size: "Größe", show_area: "Raum im Namen anzeigen", hide_idle: "Bei 0 / aus ausblenden" });
       __publicField(NovaModularCardEditor, "helpers", MHELPERS);
       __publicField(NovaModularCardEditor, "openSections", ["blocks"]);
       define("modular-card-editor", NovaModularCardEditor);
@@ -20048,7 +20062,7 @@ border:1px solid var(--nv-box-border);background:var(--nv-chip);color:var(--nv-f
       init_recipe();
       init_recipe_book();
       init_theme_switch();
-      console.info(`%c NOVA-CARDS %c v${"0.1.1"} `, "color:#3a2a00;background:#f5b83d;font-weight:700;border-radius:4px 0 0 4px", "color:#fff;background:#1b2134;border-radius:0 4px 4px 0");
+      console.info(`%c NOVA-CARDS %c v${"0.1.2b1"} `, "color:#3a2a00;background:#f5b83d;font-weight:700;border-radius:4px 0 0 4px", "color:#fff;background:#1b2134;border-radius:0 4px 4px 0");
     }
   });
 
@@ -20059,10 +20073,10 @@ border:1px solid var(--nv-box-border);background:var(--nv-chip);color:var(--nv-f
   if (first) {
     const via = (src) => src === "integration" ? "Nova Homeverse" : "eine Dashboard-Ressource";
     console.warn(
-      `Nova Cards sind doppelt eingebunden: v${first.version} über ${via(first.source)} und v${"0.1.1"} über ${via(SOURCE)}. Es läuft nur die erste.` + ([first.source, SOURCE].includes("integration") ? " Die alte Ressource nova-cards.js kann weg: Marketplace → Nova Cards → Entfernen." : "")
+      `Nova Cards sind doppelt eingebunden: v${first.version} über ${via(first.source)} und v${"0.1.2b1"} über ${via(SOURCE)}. Es läuft nur die erste.` + ([first.source, SOURCE].includes("integration") ? " Die alte Ressource nova-cards.js kann weg: Marketplace → Nova Cards → Entfernen." : "")
     );
   } else {
-    window[KEY2] = { version: "0.1.1", source: SOURCE };
+    window[KEY2] = { version: "0.1.2b1", source: SOURCE };
     Promise.resolve().then(() => init_index());
   }
 })();

@@ -33,7 +33,7 @@ export const BLOCKS = {
     return h => {
       const s = b.status && h.states[b.status];
       const on = b.active ? isOn(h.states[b.active]) : isOn(s);
-      if (!b.name && ent) q('b').textContent = h.states[ent]?.attributes.friendly_name || '';
+      if (!b.name && ent) q('b').textContent = h.states[ent] ? nameOf(h, {entity: ent}, this._c.show_area) : '';
       setIcon(ic, b.icon || s?.attributes.icon || 'mdi:devices');
       hd.classList.toggle('on', on);
       sm.textContent = s ? fmtState(h, s) : b.active ? (on ? 'an' : 'aus') : '';
@@ -67,8 +67,8 @@ export const BLOCKS = {
       el.classList.toggle('na', !s || s.state === 'unavailable');
       setIcon(el.firstChild, iconOf(h, o, 'mdi:information-outline'));
       const v = valueOf(h, s, o);
-      if (chips) el.lastChild.textContent = o.name === '' ? v : `${nameOf(h, o)} · ${v}`;
-      else { el.children[1].textContent = nameOf(h, o); el.children[2].textContent = v; }
+      if (chips) el.lastChild.textContent = o.name === '' ? v : `${nameOf(h, o, this._c.show_area)} · ${v}`;
+      else { el.children[1].textContent = nameOf(h, o, this._c.show_area); el.children[2].textContent = v; }
       });
     };
   },
@@ -90,7 +90,7 @@ export const BLOCKS = {
       el.classList.toggle('na', !s || s.state === 'unavailable');
       el.classList.toggle('on', isOn(s) && !PRESS[dom(o.entity)]);
       setIcon(el.firstChild, iconOf(h, o, 'mdi:power'));
-      el.querySelector('b').textContent = nameOf(h, o);
+      el.querySelector('b').textContent = nameOf(h, o, this._c.show_area);
       el.querySelector('small').textContent = s ? valueOf(h, s, o) : 'nicht gefunden';
     });
   },
@@ -119,7 +119,7 @@ export const BLOCKS = {
       const s = h.states[o.entity], D = SLIDE[dom(o.entity)];
       el.classList.toggle('na', !s || !D || s.state === 'unavailable');
       setIcon(el.querySelector('.i'), iconOf(h, o, 'mdi:tune-variant'));
-      el.querySelector('.k').textContent = nameOf(h, o);
+      el.querySelector('.k').textContent = nameOf(h, o, this._c.show_area);
       inp.disabled = !s || !D || s.state === 'unavailable';
       if (!s || !D) { el.querySelector('.v').textContent = s ? fmtState(h, s) : '–'; return; }
       const [mn, mx, st] = D.r(s.attributes);
@@ -146,7 +146,7 @@ export const BLOCKS = {
       el.classList.toggle('na', !!o.entity && (!s || s.state === 'unavailable'));
       el.classList.toggle('on', !!s && TOGGLE.includes(dom(o.entity)) && isOn(s));
       setIcon(el.firstChild, iconOf(h, o, 'mdi:gesture-tap-button'));
-      el.lastChild.textContent = o.name ?? (s?.attributes.friendly_name || '');
+      el.lastChild.textContent = o.name ?? (s?.attributes.friendly_name ? nameOf(h, o, this._c.show_area) : '');
     });
   },
   alerts(b, w) {
@@ -169,7 +169,7 @@ export const BLOCKS = {
         if (!hit) return;
         lvl = Math.max(lvl, o.level === 'error' ? 2 : o.level === 'info' ? 0 : 1);
         setIcon(el.firstChild, o.icon || (o.level === 'error' ? 'mdi:alert-octagon' : o.level === 'info' ? 'mdi:information' : 'mdi:alert'));
-        el.lastChild.textContent = o.message ? o.message.replace('{state}', fmtState(h, s)) : `${nameOf(h, o)}: ${fmtState(h, s)}`;
+        el.lastChild.textContent = o.message ? o.message.replace('{state}', fmtState(h, s)) : `${nameOf(h, o, this._c.show_area)}: ${fmtState(h, s)}`;
       });
       w.hidden = !els.some(([el]) => !el.hidden);
       return b.glow === false ? 0 : lvl;
@@ -263,9 +263,10 @@ const BM = {
       {name: 'message', selector: T}, g2({name: 'icon', selector: I}, sel('level', [['warning', 'Warnung'], ['error', 'Fehler'], ['info', 'Hinweis']]))]},
 };
 
-const MLOOK = [{name: 'size', selector: {number: {min: 50, max: 250, step: 10, mode: 'slider', unit_of_measurement: '%'}}}];
+const MLOOK = [{name: 'show_area', selector: {boolean: {}}}, {name: 'size', selector: {number: {min: 50, max: 250, step: 10, mode: 'slider', unit_of_measurement: '%'}}}];
 
 const MHELPERS = {
+  show_area: 'Setzt den Raum aus Home Assistant davor: „Fenster“ wird zu „Badezimmer Fenster“. Eigene Namen bleiben, wie sie sind.',
   size: 'Skaliert die ganze Karte, z. B. 150 % für Wandpanels. Standard 100 %',
   status: 'Text unter dem Namen. Aus/Standby/Idle = inaktiv',
   active: 'Optional: bestimmt, ob das Icon leuchtet (statt Status-Entität)',
@@ -282,7 +283,7 @@ const MHELPERS = {
 const normItems = b => { const k = ITEMS[b.type]; return k && Array.isArray(b[k]) ? {...b, [k]: b[k].map(x => typeof x === 'string' ? {entity: x} : x)} : {...b}; };
 
 class NovaModularCardEditor extends NovaEditorBase {
-  static labels = {...BASE_LABELS, size: 'Größe', hide_idle: 'Bei 0 / aus ausblenden'};
+  static labels = {...BASE_LABELS, size: 'Größe', show_area: 'Raum im Namen anzeigen', hide_idle: 'Bei 0 / aus ausblenden'};
   static helpers = MHELPERS;
   _blocks() { return (this._config.blocks || []).map(normItems); }
   _set(bl) { this._emit({...this._config, blocks: bl}); }
@@ -291,9 +292,10 @@ class NovaModularCardEditor extends NovaEditorBase {
     const r = this.shadowRoot;
     r.innerHTML = `<style>${SECTION_EDITOR_CSS}</style><div class="wrap"></div>`;
     r.querySelector('.wrap').append(this._section('blocks', 'mdi:view-dashboard-outline', 'Bausteine', w => this._blockList(w)),
-      this._section('look', 'mdi:palette-outline', 'Aussehen', w => w.append(this._form(MLOOK, {size: 100, ...this._config}, v => {
-        const n = merge(this._config, ['size'], v);
+      this._section('look', 'mdi:palette-outline', 'Aussehen', w => w.append(this._form(MLOOK, {size: 100, show_area: false, ...this._config}, v => {
+        const n = merge(this._config, names(MLOOK), v);
         if (n.size === 100) delete n.size;
+        if (!n.show_area) delete n.show_area;
         this._emit(n);
       }))));
   }
