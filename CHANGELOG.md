@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an Nova Cards. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.1.2b2] – 2026-12-25
+
+### Behoben
+- Themes Schalter als Chip: Schriftfarbe kommt jetzt vom Nova-Theme statt von Home Assistant. In Nova Hell und Nova Velvet war der Text
+  bei dunklem Home Assistant kaum lesbar.
+
 ## [0.1.2b1] – 2026-12-25
 
 ### Neu
