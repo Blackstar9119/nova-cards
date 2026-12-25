@@ -19917,7 +19917,7 @@ border:1px solid var(--nv-box-border);background:var(--nv-chip);color:var(--nv-f
 .ts select:focus-visible{box-shadow:var(--nv-focus)}
 .ts option{background:var(--nv-popup-base);color:var(--nv-fg)}
 .ts.busy .ic,.nchip.busy{opacity:.6}
-.nchips{display:flex}`;
+.nchips{display:flex;color:var(--nv-fg);font-family:var(--nv-font)}`;
       NovaThemeSwitchCard = class extends HTMLElement {
         static getConfigElement() {
           return document.createElement(tag("theme-card-editor"));
